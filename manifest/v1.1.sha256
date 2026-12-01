@@ -1,0 +1,12 @@
+# 版本目录名: v1.1
+# 生成时间: 2026-11-28T15:25:58+08:00
+# 客户端文件数: 2683   客户端总字节: 3710795307
+# 服务端文件数: 108   服务端总字节: 116816415
+# --- 关键文件 ---
+4eaf86068dccd7acfad5eed789b0964c0bb0cb7a2a2f12598074e97fc7ac234f  ./launcher-config.json
+fff339f5a51402518e1fcf48ce3ef6a937a70e62f18a1fb72da050d849a19bea  地下城与勇士/DNF70_v50.exe
+4107fc266a219fe9b4ca2e4f3b11385eb495efebbc077ba58cadaa5867df705e  地下城与勇士/Script.pvf
+6ff505b55422cdf22017e2aec949dc22ec6a84c51d2333beaaa7e06b61e59da8  Server-70s3a3/build/stable/DNF70-Channel-FG.exe
+a8216666b67e3c210a40d4c87ee41f9962e58255fdab189b2cecdfb76901e25e  Server-70s3a3/build/stable/DNF70-Dproto.dll
+f2c79d21add0e70c038749d7ecef3990982c95f3352d5bc872b8bba0ab4424ba  Server-70s3a3/build/stable/DNF70-Entrance-FG.exe
+747eb6843acb5f896d3aaa0602ef861020ae1271ac6052e744d88d3881c2d38c  Server-70s3a3/data/DNF70-channel-info-CG.etc

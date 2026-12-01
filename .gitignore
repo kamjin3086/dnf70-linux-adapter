@@ -1,0 +1,56 @@
+# 上游分发的内容（客户端、服务端、上游文档、登录器）不在本仓库内，
+# 获取方式与校验基准见 docs/prerequisites.md 与 manifest/。
+/versions/*/地下城与勇士/
+/versions/*/Server-70s3a3/
+/versions/*/*.exe
+/versions/*/launcher-config.json
+/versions/*/单机教程.md
+/versions/*/使用说明-*.txt
+/versions/*/本次更新-*.txt
+/versions/*/安装客户端补丁.bat
+/versions/*/install-client-patch.ps1
+/versions/v1.3-fg652/客户端补丁/
+# local-run 里上游的 Windows 一键脚本（软链接线要保留）
+/versions/*/local-run/*.ps1
+/versions/*/local-run/*.bat
+/versions/*/local-run/*.py
+/media/
+/staging/
+/vm/*.qcow2
+
+# vendored 第三方 skill（j0ruge/skills @ 7e623fe）
+/.agents/
+
+# 运行期数据与上游种子存档只留在本地；包括 store/TestTools/service.xml
+/state/*/logs/
+/state/*/store/
+/state/*/seed-store/
+/state/compat/
+/docs/notes/win-reference/
+
+# 可重建的 Wine / Proton 运行期产物
+/wine-lab/runtime/
+/wine-lab/proton/
+/wine-lab/steamrt4/
+/wine-lab/sniper/
+/wine-lab/deps/
+/wine-lab/logs/
+
+# 输出与临时文件
+*.iso
+*.qcow2
+*.rar
+*.zip
+*.7z
+*.log
+*.lock
+*.trc
+*.cfg
+*.png
+*.jpg
+*.mp4
+__pycache__/
+
+# 客户端自己写进版本目录的文件（BugTrap 转储 / DXVK 日志）
+versions/**/地下城与勇士/minidump.dmp
+versions/**/地下城与勇士/DNF70_v50_d3d9.log
