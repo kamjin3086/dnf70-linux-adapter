@@ -417,6 +417,48 @@ python3 tools/prefix-native-simsun.py restore  # 自定义前缀同样先加 --c
 
 这只撤回宋体，不撤回 §7.5 的蓝按钮修复。重建前缀后需重新执行 `apply`；如果工具报告发现手动装过的字体或备份不匹配，不要强行覆盖。
 
+### 7.8 主窗口黑屏（有声音、聊天窗正常）——`DNF.cfg` 里的窗口位置造成的
+
+**现象**：点了游戏窗口右上角（或拖动/最大化窗口、改过分辨率）之后，主游戏窗口变成纯黑，
+但**声音正常、聊天窗口照常渲染**；重启游戏依然黑屏。
+
+**判定**：这不是崩溃，也不是渲染器问题 —— 证据是同一时刻
+
+- `DNF.trc` 一路推进到 `Resize Read Buffer: 1920000`（选频道阶段），没有异常
+- 独立聊天窗 `DNF_WND_CHAT` 渲染完全正常（说明 WineD3D/GPU 没坏）
+- 换一个**全新前缀**跑同一套客户端，画面完全正常（说明不是 GPU、不是 Proton、不是包）
+
+**成因**：客户端把窗口位置持久化在 `DNF.cfg` 里：
+
+```
+<prefix>/drive_c/users/steamuser/AppData/LocalLow/DNF/DNF.cfg
+  CONFIG_COMMON_WINPOS_X=0
+  CONFIG_COMMON_WINPOS_Y=1      ← 就是这类残留值，让客户端按偏移去画 → 主窗口全黑
+```
+
+实测：从 `DNF.cfg` 里**只删掉这两行、保留其余全部设置**（按键、频道记忆、聊天过滤等），
+窗口位置回到 `(0,0)`，渲染立刻恢复。
+
+**修法（游戏必须先完全退出）**：
+
+```bash
+pgrep -af DNF70_v50            # 确认没有进程
+
+CFG=~/DNF70/repo/state/compat/pfx/drive_c/users/steamuser/AppData/LocalLow/DNF/DNF.cfg
+cp -a "$CFG" ~/DNF.cfg.bak-$(date +%H%M)
+sed -i '/^CONFIG_COMMON_WINPOS_[XY]=/d' "$CFG"     # 只删窗口位置两行
+
+bash ~/DNF70/repo/deck/start-dnf.sh all
+```
+
+删完不用手动补：客户端下次启动会按 `(0,0)` 正常出画并重建配置。
+
+**彻底重置**（连按键/画面设置一起丢，服务端存档不受影响）：
+
+```bash
+rm -f <prefix>/drive_c/users/steamuser/AppData/LocalLow/DNF/DNF.cfg
+```
+
 ## 8. 沙箱（复现与调试）
 
 沙箱用于把启动过程隔离成可重复实验：独立网络命名空间 + 私有 Xvfb + 只 bind 需要的目录。
