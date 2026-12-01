@@ -46,4 +46,12 @@
 
 - 窗口没开或启动瞬退：看 `~/.local/state/dnf-gm-desktop/launch.log` 和同目录的 `steam-0.log`（设置了 `XDG_STATE_HOME` 时以它为准）。先核对工具路径、两个服务端口以及两条 Steam 条目的 Proton / `COMPAT` 是否一致。
 - 若工具提示装补丁、未找到 GM 通道、角色不对或界面显示不全，先停止写入，别点安装。可回桌面模式试窗口，并核对工具配置的游戏目录与前缀。
-- Fedora 隔离环境已验证新脚本能用 GE-Proton 11-14 的 `runinprefix` 打开成品并连上原版 v1.1 服务端。成品在副本存档上实测金币 `0 → 137`、点券 `10,000 → 10,023`，没有换服务端文件。**Deck 游戏模式的 1280×800 布局与窗口切换、游戏更新包 `v1.3-fg652` 的兼容性仍待实机验证。**
+- Fedora 隔离环境已验证新脚本能用 GE-Proton 11-14 的 `runinprefix` 打开成品并连上原版 v1.1 服务端。成品在副本存档上实测金币 `0 → 137`、点券 `10,000 → 10,023`，没有换服务端文件。
+- **Deck 桌面模式实机**（v1.3-fg652、GE-Proton 11-12、1280×800）：成品解压到
+  `~/DNF70/gm-tool/usable-tool/`，首次设置填 `Z:\home\deck\DNF70\repo\versions\v1.3-fg652`
+  后点「仅保存路径」，五项状态全绿（GM 通道就绪 / 频道服 7002 / 入口服 17001 / 角色在线 / 存档已连接），
+  能读到 Lv4 角色与金币、点券余额，未装服务端补丁。Steam 非 Steam 条目用
+  `Exe=/usr/bin/bash`、`StartDir=/home/deck/DNF70/repo`、
+  `LaunchOptions=PROTON="…/GE-Proton11-12-x86_64" %command% "…/deck/gm-desktop.sh"`，
+  用 `steam -applaunch <appid>` 实测可直接拉起窗口。
+- **仍待验证：** Deck **游戏模式**（gamescope 全屏）下的布局与窗口切换、手柄操作。

@@ -126,6 +126,10 @@ python3 "$PROTON/proton" run "$DNF_HOME/地下城与勇士/DNF70_v50.exe" \
 `Exit desktop`）。这个菜单不关掉，调用永不返回，客户端就一直单线程空等（没有窗口、
 `LocalLow/DNF` 也不创建）。点一下任意 Wine 窗口（或菜单外任何位置）就解。
 
+判断与自动化脚本要注意：这个菜单**不一定**是 `explorer.exe` 窗口类，实机上也见过类名为
+`steam_app_0`；用 `xwininfo -root -tree` 按**尺寸**找最稳（约 `104x66+0+0`）。拿到窗口 id 后
+`xdotool windowfocus <id>` 再 `xdotool key Escape`，比"点到菜单外"更可靠：
+
 - **最省事的解法是按 `Esc`**：菜单持有键盘焦点时 Esc 直接取消它（gamescope 全屏下实测有效）。
 - **游戏模式（gamescope 全屏）下最稳的做法**：按 **Steam 键** → 在切窗口列表里选中一次
   **地下城与勇士** → 菜单消失、画面回到正常缩放，接着就能选角色、进游戏。见 §4.3。
@@ -409,7 +413,13 @@ python3 tools/prefix-native-simsun.py status
 
 若游戏启动项另设了 `COMPAT`，给上述命令在 `apply` 或 `status` 前加 `--compat "/实际/COMPAT"`，它指向 `pfx` 的上一级，不是 Steam 的游戏 APPID。仍用原游戏条目启动，保留默认的 `FONT_FIX=1` 和原来的 Deck 缩放设置。
 
-这不会改游戏文件或存档，只在前缀内换一份字体并保存 Proton 的原软链。两项修复可并用：沙箱组合实测四个蓝按钮文字正常，秋叶刀的价格和品质也在框内。但字体度量会改变换行或字距，其他任务、特殊装备、称号和 Deck 实机上的页面仍需验证。若效果不理想，退出游戏和工具后执行：
+这不会改游戏文件或存档，只在前缀内换一份字体并保存 Proton 的原软链。两项修复可并用：沙箱组合实测四个蓝按钮文字正常，秋叶刀的价格和品质也在框内。
+
+**Deck 实机（v1.3-fg652 / GE-Proton 11-12 / 800×600 窗口）**：用版本号 5.23 的 `simsun.ttc`
+（`fc-scan` 里 `fontversion=342753`）执行 `apply` 后，选角右上角的频道提示从「笔画发虚、字挤在一起」
+变成笔画清楚，城镇里聊天与 UI 小字同样清楚，四个蓝按钮文字仍正常。用 `status` 可确认当前是
+「已启用 Windows 宋体」而不是 Proton 软链。字体度量仍会改变换行或字距，战斗、称号、特殊装备等页面
+尚未逐个对照。若效果不理想，退出游戏和工具后执行：
 
 ```bash
 python3 tools/prefix-native-simsun.py restore  # 自定义前缀同样先加 --compat
