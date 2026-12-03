@@ -472,6 +472,38 @@ bash ~/DNF70/repo/deck/start-dnf.sh all
 rm -f <prefix>/drive_c/users/steamuser/AppData/LocalLow/DNF/DNF.cfg
 ```
 
+### 7.9 单机 V1.3（solo 2026-12-02）在 Deck 上选角界面黑屏：用 gamescope 兜住
+
+`70S3A3 V1.3.zip` 的客户端在**进入「选择角色」时会把分辨率改成 1280x960**
+（写入前缀的 `DNF.cfg`：`CONFIG_COMMON_SCREEN_MODE=5`、`RESIZE_WIDTH=1280`、`RESIZE_HEIGHT=960`），
+Deck 的屏幕只有 1280x800，窗口比屏幕还高，主窗口直接全黑。
+
+实测排除过的办法（都不行）：
+
+| 做法 | 结果 |
+| --- | --- |
+| 把 `DNF.cfg` 改回 `SCREEN_MODE=3` + 800x600 | 每次进选角又被覆盖成 5/1280x960 |
+| `chmod 444` 让配置只读 | 客户端只出一个 1x1 窗口 |
+| `xdotool windowsize` 改窗口 | 客户端锁自己的窗口几何，没反应 |
+| `xrandr` 把 X 切到 800x600 | XWayland 直接 `BadMatch` |
+| Wine 虚拟桌面 `800x600` | 超出部分被裁掉，不缩放 |
+
+**可用做法：套一层 gamescope**，把客户端固定在一个虚拟显示里，超出屏幕的画面由 gamescope 缩放：
+
+```bash
+cd ~/DNF70/repo
+GAMESCOPE=1 bash deck/start-dnf.sh client     # 服务端照常 deck/start-dnf.sh servers
+```
+
+- `GAMESCOPE=1` 会换用独立前缀 `state/compat-gamescope`（新建），因为客户端的 wineserver
+  必须在 gamescope 自己的 DISPLAY 上创建；共用桌面那个 wineserver 时窗口会留在桌面、gamescope 里没画面。
+- `GAMESCOPE_INTERNAL=1000x750`（默认）控制 gamescope 的内部显示尺寸，`GAMESCOPE_FULLSCREEN=0` 可改成窗口模式。
+- gamescope **一次只显示一个窗口**：焦点在聊天窗时只看到右侧栏，这和游戏模式里的表现一样，
+  切回「地下城与勇士」窗口即正常。
+- 宋体等前缀级修复要对这个新前缀再做一次：`python3 tools/prefix-native-simsun.py --compat state/compat-gamescope apply <simsun.ttc>`。
+- 已知局限：选角界面仍是 1280x960（客户端写死的），只是被 gamescope 缩放后能看全；
+  城镇里回到 800x600。
+
 ## 8. 沙箱（复现与调试）
 
 沙箱用于把启动过程隔离成可重复实验：独立网络命名空间 + 私有 Xvfb + 只 bind 需要的目录。

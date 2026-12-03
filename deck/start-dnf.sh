@@ -18,6 +18,12 @@
 #   FONT_FIX   1=启动前把前缀回退字体里过宽的那个字形改窄，修选角界面四个蓝按钮没字（docs/proton-linux.md §7.5）
 #              已修过就跳过；0=不碰  默认 1
 #   ARGS       客户端参数，默认读 launcher-config.json
+#   GAMESCOPE  1=客户端跑在 gamescope 里（内部 1200x720，按比例放大到整屏）。
+#              单机 V1.3（solo 2026-12-02）在选角界面会自己把分辨率改成 1280x960，
+#              Deck 的 1280x800 屏幕装不下就全黑；套一层 gamescope 可以锁住 800x600
+#              （docs/proton-linux.md §7.9）。用独立前缀 state/compat-gamescope。  默认 0
+#   GAMESCOPE_FULLSCREEN  1=gamescope 全屏（游戏模式/桌面模式都适用）            默认 1
+#   GAMESCOPE_INTERNAL    gamescope 内部显示尺寸，必须 <1024 宽，客户端才会留在 800x600   默认 1000x750
 #
 # 前提、铺包、Deck 与排错：docs/prerequisites.md、docs/proton-linux.md
 set -euo pipefail
@@ -38,6 +44,13 @@ else
     default_compat=$HOME/DNF70/compat
 fi
 DNF_HOME=${DNF_HOME:-$default_home}
+GAMESCOPE=${GAMESCOPE:-0}
+GAMESCOPE_FULLSCREEN=${GAMESCOPE_FULLSCREEN:-1}
+# gamescope 必须配一个独立前缀：客户端的 wineserver 要在 gamescope 自己的 DISPLAY 上创建，
+# 否则会挂到桌面那个 wineserver 上，窗口留在桌面、gamescope 里看不到画面。
+if [[ $GAMESCOPE == 1 && -z ${COMPAT:-} ]]; then
+    default_compat=$here/state/compat-gamescope
+fi
 COMPAT=${COMPAT:-$default_compat}
 WINED3D=${WINED3D:-1}
 SNMP=${SNMP:-0}
@@ -178,10 +191,27 @@ client_env() {
     echo "      Steam 游戏模式下这个菜单会铺满整屏：按 Steam 键、在切换窗口里选中一次游戏即可（§4.3）。" >&2
 }
 
+run_client_exe() {
+    if [[ $GAMESCOPE == 1 ]]; then
+        command -v gamescope >/dev/null 2>&1 || {
+            echo "GAMESCOPE=1 但系统里没有 gamescope，去掉这个变量再启动" >&2; exit 1; }
+        # 客户端按“屏幕宽度”挑分辨率（实测：内部 1200 宽时它选 1024x768，1280 宽时选 1280x960）。
+        # 想让它停在 800x600，gamescope 的内部宽度必须 < 1024。
+        local internal=${GAMESCOPE_INTERNAL:-1000x750}
+        local args=(-W "${internal%x*}" -H "${internal#*x}")
+        [[ $GAMESCOPE_FULLSCREEN == 1 ]] && args+=(-f)
+        echo "gamescope 800x600（内部 1200x720）启动客户端；独立前缀：$COMPAT" >&2
+        # gamescope 会给子进程设置自己的 DISPLAY，这里先清掉，避免连到桌面的 X。
+        exec env -u DISPLAY -u XAUTHORITY gamescope "${args[@]}" -r 60 -- \
+            "$PROTON/proton" run "$CLIENT_DIR/DNF70_v50.exe" "$ARGS"
+    fi
+    exec "$PROTON/proton" run "$CLIENT_DIR/DNF70_v50.exe" "$ARGS"
+}
+
 start_client() {
     cd "$CLIENT_DIR"
     client_env
-    exec "$PROTON/proton" run "$CLIENT_DIR/DNF70_v50.exe" "$ARGS"
+    run_client_exe
 }
 
 case $RUN in
@@ -201,7 +231,7 @@ case $RUN in
         # start_servers 把 cwd 切到了 local-run；客户端必须在自己的目录里跑，
         # 否则游戏报「安装文件发生错误(Init)」。
         cd "$CLIENT_DIR"
-        "$PROTON/proton" run "$CLIENT_DIR/DNF70_v50.exe" "$ARGS"
+        run_client_exe
         ;;
     *) echo "用法: $0 [all|servers|client]"; exit 64 ;;
 esac
