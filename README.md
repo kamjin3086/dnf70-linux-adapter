@@ -60,6 +60,8 @@ GM 控制台在 Deck 游戏模式下的窗口操作、可选宋体在 Deck 上�
 
 ## 从哪里继续看
 
+- **想用 Windows 虚拟机做对照：** [QEMU 虚拟机指南](docs/windows-vm.md)。它与 Deck 的 Proton 启动、版本选择和存档互不影响。
+
 - **想排查启动、端口、字体和显示问题：** [完整运行与排错手册](docs/proton-linux.md)
 - **想看项目如何分离原包、存档和日志：** [仓库结构](docs/internals.md) · [版本命名](versions/README.md)
 - **想复现实验或维护适配层：** [`wine-lab/`](wine-lab/) 沙箱与探针、[`tools/`](tools/) 核验与修复工具、[`AGENTS.md`](AGENTS.md) 仓库操作约束

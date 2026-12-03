@@ -4,6 +4,8 @@
 
 [前置条件](prerequisites.md) · [日常速查](quickstart.md) · [排错](#6-排错) · [备份](#9-备份与清理) · [实测范围](status.md)
 
+本手册走 Proton/Wine，不使用 QEMU。另见 [Windows 虚拟机指南](windows-vm.md)；虚拟机与 Deck 的启动和配置互不影响。
+
 ## 1. 铺包（首次 clone 之后）
 
 下面是**干净 clone 装 v1.1** 的流程。先按[前置条件](prerequisites.md)取得文件；如果是游戏更新包 1.2，改走[并排安装指南](notes/update-pack-1.2.md#安装更新包)。
