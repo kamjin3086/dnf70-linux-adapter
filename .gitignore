@@ -9,7 +9,7 @@
 /versions/*/本次更新-*.txt
 /versions/*/安装客户端补丁.bat
 /versions/*/install-client-patch.ps1
-/versions/v1.3-fg652/客户端补丁/
+/versions/*/客户端补丁/
 # local-run 里上游的 Windows 一键脚本（软链接线要保留）
 /versions/*/local-run/*.ps1
 /versions/*/local-run/*.bat

@@ -37,11 +37,12 @@ cd "$HOME/DNF70/repo"
 
 ```bash
 mkdir -p state/v1.1/{store,seed-store,logs}
+ln -sfn versions/v1.1 current
 readlink current
 readlink -e current/local-run/DNF70-batch-test-FG
 ```
 
-`current` 与三条 `local-run` 软链都随仓库提供，不需要重建；上一步只是创建它们的目标目录。默认 `current` 输出 `versions/v1.1`，第二行应指向 `state/v1.1/store`。仓库不附存档。若需要初始角色，在停服状态下把同版本上游 `local-run/seed-store/` 内的初始存档复制到本地 `state/v1.1/seed-store/`；只在 `store/` 为空时再复制一份到 `store/`。没有种子则按上游说明初始化。有自己的存档请先[备份再恢复](#9-备份与清理)。
+三条 `local-run` 软链随仓库提供，不用重建。上面的命令显式选择 v1.1；`readlink` 应显示 `versions/v1.1`，解析后的存档路径应指向 `state/v1.1/store`。仓库不附存档。若需要初始角色，在停服状态下把同版本上游 `local-run/seed-store/` 内的初始存档复制到本地 `state/v1.1/seed-store/`；只在 `store/` 为空时再复制一份到 `store/`。没有种子则按上游说明初始化。有自己的存档请先[备份再恢复](#9-备份与清理)。
 
 ## 2. 一条命令启动
 

@@ -8,6 +8,8 @@
 | **GE-Proton 11-14** | 从 [GE-Proton Releases](https://github.com/GloriousEggroll/proton-ge-custom/releases) 取得，解压到 Steam 的 `compatibilitytools.d/`（常见路径 `~/.local/share/Steam/compatibilitytools.d/`）。记下**包含 `proton` 文件的完整目录**；安装目录名可能带 `-x86_64`。 |
 | **Steam Deck / Linux** | 使用 SteamOS 或支持 Proton 的 Linux 环境。脚本需要 Bash、Python 3、`ss`（iproute2）和常见命令行工具。正常运行无需 root 或改防火墙；服务端只供本机访问。 |
 
+**`70S3A3 V1.3.zip`（单机 2026-12-02）**：它和下文的旧 FG652 包不同。目录同样包含服务端和客户端补丁，但不能混用文件。直接按[新版安装说明](notes/v1.3-solo-20261202.md)操作。
+
 ## 解包后看哪一级
 
 不要按 ZIP 文件名猜目录。找到**直接包含下面这些项目**的内层目录；这一级就是铺包命令中 `src` 要指向的位置。外层有同名目录或额外压缩包时，不要把它们整层复制到 `versions/`。
