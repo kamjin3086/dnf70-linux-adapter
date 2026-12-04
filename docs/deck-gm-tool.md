@@ -17,16 +17,16 @@
 在桌面模式添加一个非 Steam 游戏，命名 **DNF GM 控制台**：
 
 - **目标**：`/usr/bin/bash`
-- **启动位置**：`/home/deck/DNF70/repo`（按实际路径替换）
+- **启动位置**：`/home/deck/DNF70`（按实际路径替换）
 - **启动选项**：把下例的 Proton 目录改成 **DNF 条目当前使用的同一份 Proton**。请填完整目录名，不用 `*`。
 
   ```text
-  PROTON="/home/deck/.local/share/Steam/compatibilitytools.d/GE-Proton11-14" %command% "/home/deck/DNF70/repo/deck/gm-desktop.sh"
+  PROTON="/home/deck/.local/share/Steam/compatibilitytools.d/GE-Proton11-14" %command% "/home/deck/DNF70/deck/gm-desktop.sh"
   ```
 
 - **兼容性**：这个条目的目标是 Bash，**不要勾选「强制使用特定的 Steam Play 兼容性工具」**。脚本会自己用 Proton 打开 EXE，复用 DNF 已经初始化的前缀，不让 Steam 为 GM 条目另开前缀。
 
-默认使用仓库的 `current` 和 `state/compat`。若 DNF 条目设了 `DNF_HOME` 或 `COMPAT`，请把**相同的值**加在 GM 条目中 `%command%` 之前；若工具解压在别处，再加 `GM_EXE="/实际路径/70CN-GM-Desktop.exe"`。确保 DNF 使用 Proton 自带的 Wine 跑服务端（如显式设置，游戏条目用 `SERVER_WINE=proton`，不要用独立的系统 Wine 前缀）。
+默认使用仓库的 `current` 和 `state/compat`，不会继承另一条 Steam 启动脚本里的版本覆盖。若本机游戏条目已固定回退到 v1.1，GM 也要指向 v1.1，并更新工具中保存的根目录。若 DNF 条目设了 `DNF_HOME` 或 `COMPAT`，请把**相同的值**加在 GM 条目中 `%command%` 之前；若工具解压在别处，再加 `GM_EXE="/实际路径/70CN-GM-Desktop.exe"`。确保 DNF 使用 Proton 自带的 Wine 跑服务端（如显式设置，游戏条目用 `SERVER_WINE=proton`，不要用独立的系统 Wine 前缀）。
 
 ## 3. 第一次打开
 
@@ -34,7 +34,7 @@
 2. 再从库里打开 **DNF GM 控制台**。首次设置填游戏整合包根目录，不是 EXE 路径、存档路径或工具目录。例如：
 
    ```text
-   Z:\home\deck\DNF70\repo\versions\v1.1
+   Z:\home\deck\DNF70\versions\v1.1
    ```
 
    实际路径看脚本的 `launch.log`。如果切换了 `current` 或 `DNF_HOME`，也要在工具的「设置」里核对已保存的根目录。

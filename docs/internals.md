@@ -37,7 +37,7 @@ versions/v1.1/                 # 一版一份完整包（内容由上游提供�
 └── launcher-config.json       # 上游登录器配置（可选，脚本读得到就用）
 
 versions/v1.3-fg652/           # 补丁版：服务端 + 客户端补丁/
-current -> versions/v1.1       # 切版本只改这个软链
+current -> versions/v1.3-fg652 # 未指定 DNF_HOME 时选用的版本
 state/v1.1/{store,seed-store,logs}
 state/compat/pfx               # Wine/Proton prefix（DNF.cfg、DNF.trc 在此）
 manifest/v1.1.sha256           # 上游关键文件基准
@@ -54,9 +54,9 @@ manifest/v1.1.sha256           # 上游关键文件基准
    `地下城与勇士/DNF70_v50_d3d9.log`（DXVK 日志），两者已在 `.gitignore` 里排除，可随时删。
    服务端 `--batch-store` 与日志路径走软链解析到绝对路径，实测可用。
 2. 存档按版本分开，不共享。已有 v1.1 存档迁移到 v1.3 的实测记录见[更新包说明](notes/update-pack-1.2.md#可选迁移旧存档)。
-3. 前缀默认在 `state/compat/pfx`，存客户端配置和字体定制，不随 `current` 切换。排查前缀问题时先备份，不影响独立的服务端存档。
+3. 前缀默认在 `state/compat/pfx`，客户端画面设置和字体定制不随 `current` 切换。用 `COMPAT="$HOME/.local/share/dnf70/compat-fg652-test"` 等独立目录测试另一版本，避免共用 `DNF.cfg`；`COMPAT` 指 `pfx` 的上一级。排查前缀问题时先备份，不影响独立的服务端存档。
 
-好处：换版本不碰存档，升级失败可以立刻切回旧版本目录，旧存档没被动过。
+切换版本不会自动迁档，但不会自动重置画面设置。Deck 上如遇到新版自动切到 1280×960，见[实机对照与回退](proton-linux.md#deck-character-resolution)。
 
 ## 升级与回滚
 
