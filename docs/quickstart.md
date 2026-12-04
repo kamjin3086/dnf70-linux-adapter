@@ -4,9 +4,9 @@
 
 ## 第一次装
 
-1. [准备上游文件与 GE-Proton](prerequisites.md)。**首选 v1.1 客户端底包 + `v1.3-fg652`**，按 [FG652 安装说明](notes/update-pack-1.2.md#安装更新包)并排铺装，不覆盖 v1.1。`v1.3-solo-20261202` 的 Deck 选角分辨率问题仍在排查。
-2. [克隆仓库、放入游戏文件并校验](proton-linux.md#1-铺包首次-clone-之后)。哈希检查失败先核对来源和版本，不要重生成清单来跳过检查。
-3. Steam Deck 在桌面模式[添加一个非 Steam 游戏条目](proton-linux.md#42-steam-条目非-steam-游戏)；普通 Linux 桌面按[启动命令](proton-linux.md#2-一条命令启动)运行。
+1. [准备上游游戏文件与 GE-Proton](prerequisites.md)。Deck 上建议先准备 **v1.1**。
+2. [克隆仓库、放入游戏文件并校验](proton-linux.md#1-铺包首次-clone-之后)。这一步会把本地 `current` 从仓库默认的 FG652 切到 v1.1。哈希不符先核对来源和版本，不要重生成清单来跳过检查。
+3. Steam Deck 在桌面模式[添加一个非 Steam 游戏条目](proton-linux.md#42-steam-条目非-steam-游戏)；普通 Linux 桌面按[启动命令](proton-linux.md#2-一条命令启动)运行。v1.1 跑通后，想升级再[并排安装 FG652](notes/update-pack-1.2.md#安装更新包)，不要覆盖 v1.1。
 
 ## 每次启动
 
@@ -29,6 +29,7 @@ bash deck/start-dnf.sh all
 | 一启动就退出 | 从终端执行上面的命令看报错，优先检查 Proton 路径、上游文件、`current` 指向和工作目录。 |
 | 停在启动画面 | 若看到 Wine 桌面菜单，先按上面的方式切回游戏窗口；没看到菜单则[查日志和端口](proton-linux.md#6-排错)。 |
 | 卡在选频道 | 用 `ss -lnt` 确认本地 `7002`、`17001` 都在监听，再看 `current/local-run/logs/` 下的服务端日志。 |
+| 频道页是 800×600，点进频道后黑屏或按钮点不到 | 看 `DNF.cfg` 是否被改写为 1280×960；solo 用 [Deck 桌面启动器](notes/v1.3-solo-20261202.md#选择存档并首次试跑)，FG652 可[回退到 v1.1](proton-linux.md#deck-character-resolution)。 |
 | 主窗口纯黑但有声音、聊天窗正常，重启也黑 | 退出游戏，删掉 `DNF.cfg` 里 `CONFIG_COMMON_WINPOS_X/Y` 两行（[说明](proton-linux.md#78-主窗口黑屏有声音聊天窗正常dnfcfg-里的窗口位置造成的)）。 |
 | 改分辨率后有些位置点不到 | 退出游戏，[恢复 800×600 窗口模式](proton-linux.md#76-游戏内改分辨率后部分-ui-点不到--选不中改回去的办法)。 |
 | 四个蓝按钮没字，或装备词条不清楚 | 这是两个问题：前者是[默认回退字形修复](proton-linux.md#75-选角界面四个蓝色按钮没有文字)，后者可试[可回退的 Windows 宋体选项](proton-linux.md#77-可选用原版-windows-宋体改善小字)。 |

@@ -12,8 +12,8 @@
 
 ```bash
 mkdir -p "$HOME/DNF70"
-git clone https://github.com/kamjin3086/dnf70-linux-adapter.git "$HOME/DNF70/repo"
-cd "$HOME/DNF70/repo"
+git clone https://github.com/kamjin3086/dnf70-linux-adapter.git "$HOME/DNF70"
+cd "$HOME/DNF70"
 ```
 
 把 `src` 改为实际解包目录：这一级下应有 `地下城与勇士/`、`Server-70s3a3/`、`launcher-config.json`。以下命令仅用于首次放入文件，不用于覆盖已安装版本。
@@ -53,8 +53,9 @@ readlink -e current/local-run/DNF70-batch-test-FG
 PROTON="$HOME/.local/share/Steam/compatibilitytools.d/GE-Proton11-14" bash deck/start-dnf.sh all
 ```
 
-脚本行为：建 prefix → 起两个服务端（stdin 常开）→ 等 `7002`/`17001` 就绪 → 起客户端 → 客户端退出时收掉服务端。
-`servers` 只起服务端并常驻；`client` 只起客户端（配合 Steam 条目）。无 root，不要求系统 wine。
+脚本行为：建 prefix → 起两个服务端 → 等 `7002`/`17001` 就绪 → 起客户端 → 客户端退出时收掉服务端。频道服的 stdin 必须保持打开。`servers` 只起服务端并常驻；`client` 只起客户端，不清理另外启动的服务端。无 root，不要求系统 Wine。
+
+若重开时报端口占用，先检查是否还有旧 DNF 服务端。旧启动脚本在 `all` 中用 `exec` 替换了负责清理的 shell，且 Proton 的 `steam.exe` 包装层曾在游戏已关后仍不退出。现在客户端用 `runinprefix` 直接启动，并保留父 shell 的清理逻辑。这是单独的启停问题，不是选角变分辨率的原因。
 
 | 环境变量 | 默认 | 说明 |
 | --- | --- | --- |
@@ -162,18 +163,18 @@ python3 "$PROTON/proton" run "$DNF_HOME/地下城与勇士/DNF70_v50.exe" \
 
 ### 4.1 摆放
 
-在 Deck 桌面模式按[第 1 节](#1-铺包首次-clone-之后)铺包，并按[前置条件](prerequisites.md)装 GE-Proton。下文以仓库放在 `/home/deck/DNF70/repo` 为例；若路径不同，Steam 属性中的路径也要改。
+在 Deck 桌面模式按[第 1 节](#1-铺包首次-clone-之后)铺包，并按[前置条件](prerequisites.md)装 GE-Proton。下文以仓库放在 `/home/deck/DNF70` 为例；若路径不同，Steam 属性中的路径也要改。
 
 ### 4.2 Steam 条目（非 Steam 游戏）
 
 在桌面模式把 `/usr/bin/bash` 加为非 Steam 游戏，名称改为 **DNF70 单机**。在属性里设置：
 
 - **目标**：`/usr/bin/bash`
-- **启动位置**：`/home/deck/DNF70/repo`
+- **启动位置**：`/home/deck/DNF70`
 - **启动选项**（`PROTON` 换成实际安装目录）：
 
   ```text
-  PROTON="/home/deck/.local/share/Steam/compatibilitytools.d/GE-Proton11-14" SERVER_WINE=proton %command% "/home/deck/DNF70/repo/deck/start-dnf.sh" all
+  PROTON="/home/deck/.local/share/Steam/compatibilitytools.d/GE-Proton11-14" SERVER_WINE=proton %command% "/home/deck/DNF70/deck/start-dnf.sh" all
   ```
 
 - **兼容性**：不要为这个条目强制选择 Steam Play 工具。目标是 Bash，脚本会自行调用指定的 Proton。
@@ -377,17 +378,14 @@ python3 tools/patch-v11-button-labels.py \
 ```bash
 pgrep -af DNF70_v50          # 确认没有残留进程
 
-CFG=~/DNF70/repo/state/compat/pfx/drive_c/users/steamuser/AppData/LocalLow/DNF/DNF.cfg
-cp -a "$CFG" ~/DNF.cfg.bak-$(date +%H%M)
+CFG=~/DNF70/state/compat/pfx/drive_c/users/steamuser/AppData/LocalLow/DNF/DNF.cfg
+cp -a "$CFG" ~/DNF.cfg.bak-$(date +%Y%m%d-%H%M%S)
 sed -i 's/CONFIG_COMMON_SCREEN_MODE=.*/CONFIG_COMMON_SCREEN_MODE=3/;
         s/CONFIG_COMMON_RESIZE_WIDTH=.*/CONFIG_COMMON_RESIZE_WIDTH=800/;
         s/CONFIG_COMMON_RESIZE_HEIGHT=.*/CONFIG_COMMON_RESIZE_HEIGHT=600/' "$CFG"
-
-bash ~/DNF70/repo/deck/start-dnf.sh all
 ```
 
-实测（Steam Deck，v1.3-fg652）：`SCREEN_MODE=5 / 1280x960` 的坏状态按上面三步改回后，窗口回到
-800x600，选频道 / 选角色 / 进房间全部正常。
+如果是自己在游戏里改坏了设置，可重启原版本验证。曾在 Deck 的 FG652 上用这个办法恢复选角和进房；但如果是**点进频道时自动改回 1280×960**，单改配置只会恢复到频道页，见[§7.9](#deck-character-resolution)回退方案。
 
 **点不到 UI 时的键盘退路**：`Esc` 开/关菜单、方向键选条目、`Z` 确认、`X` 取消 —— 走
 设置 → 画面 → 分辨率改回 800x600。
@@ -398,8 +396,7 @@ bash ~/DNF70/repo/deck/start-dnf.sh all
 rm -f <prefix>/drive_c/users/steamuser/AppData/LocalLow/DNF/DNF.cfg
 ```
 
-**别踩的坑**：只在游戏内设置里二选一 —— `800x600`（默认、最稳）或 `全屏`（会拉伸到屏幕分辨率）；
-**不要选 1280x960 这类非 4:3 的窗口尺寸**。
+**Deck 排查时先保持 800×600 窗口模式**。1280×960 也是 4:3；这里的问题不是宽高比本身，不要靠改宽高比或强拉窗口来修。
 
 ### 7.7 可选：用原版 Windows 宋体改善小字
 
@@ -408,8 +405,7 @@ rm -f <prefix>/drive_c/users/steamuser/AppData/LocalLow/DNF/DNF.cfg
 **Deck 试用：** 从自己合法使用的 Windows 的 `C:\Windows\Fonts\simsun.ttc` 复制文件到 Deck（仓库不提供字体）。确保 DNF、GM 工具和服务端都已退出；只对 DNF 专用前缀执行：
 
 ```bash
-cd ~/DNF70/repo
-git pull --ff-only
+cd ~/DNF70
 python3 tools/prefix-native-simsun.py apply ~/Downloads/simsun.ttc  # 按实际路径替换
 python3 tools/prefix-native-simsun.py status
 ```
@@ -457,11 +453,11 @@ python3 tools/prefix-native-simsun.py restore  # 自定义前缀同样先加 --c
 ```bash
 pgrep -af DNF70_v50            # 确认没有进程
 
-CFG=~/DNF70/repo/state/compat/pfx/drive_c/users/steamuser/AppData/LocalLow/DNF/DNF.cfg
-cp -a "$CFG" ~/DNF.cfg.bak-$(date +%H%M)
+CFG=~/DNF70/state/compat/pfx/drive_c/users/steamuser/AppData/LocalLow/DNF/DNF.cfg
+cp -a "$CFG" ~/DNF.cfg.bak-$(date +%Y%m%d-%H%M%S)
 sed -i '/^CONFIG_COMMON_WINPOS_[XY]=/d' "$CFG"     # 只删窗口位置两行
 
-bash ~/DNF70/repo/deck/start-dnf.sh all
+# 再从原入口启动；若进频道时重新变成 1280×960，按 §7.9 排查。
 ```
 
 删完不用手动补：客户端下次启动会按 `(0,0)` 正常出画并重建配置。
@@ -472,11 +468,33 @@ bash ~/DNF70/repo/deck/start-dnf.sh all
 rm -f <prefix>/drive_c/users/steamuser/AppData/LocalLow/DNF/DNF.cfg
 ```
 
-### 7.9 单机 V1.3（solo 2026-12-02）在 Deck 上的选角分辨率问题（排查中）
+<a id="deck-character-resolution"></a>
 
-**日常使用推荐默认的 [FG652](notes/update-pack-1.2.md)。** 新版 solo 在部分 Deck 环境进入选角时写入 `SCREEN_MODE=5`、`1280×960`，主窗口可能黑屏或无法正常点击。Fedora 沙箱未复现，不能视为所有环境固定如此。
+### 7.9 Deck：点频道后自动切到 1280×960，黑屏或选角点不到
 
-实测排除过的办法（都不行）：
+**怎么区分：** 频道页以 800×600 显示且可点；确认频道后主窗口变黑但仍有声音。切回「地下城与勇士」窗口有时能恢复画面，但不保证开始按钮可点。若 `DNF.cfg` 同时从 `SCREEN_MODE=3`、800×600 变为 `SCREEN_MODE=5`、1280×960，就是本节排查的切换。它与启动时 Wine 菜单挡住游戏（§3.3）、持久化窗口坐标异常（§7.8）不是同一个问题。
+
+**2026-12-04 实机对照（Steam Deck 桌面模式，GE-Proton 11-12，WineD3D）：**
+
+| 版本 | 同样先恢复 800×600，再点频道 |
+| --- | --- |
+| `v1.3-fg652` | 确认频道后，客户端重新写入 1280×960 并黑屏。频道服已有 `ROSTER_SENT`（发出角色列表），不是没连上服务端。 |
+| `v1.1` | 选角仍为 800×600；能点「游戏开始」并进城。12 月 1 日晚的本机启动日志也在这个版本目录。 |
+
+新版 `v1.3-solo-20261202` 在后续[独立前缀复测](notes/v1.3-solo-20261202.md#steam-deck-桌面模式复测2026-12-04)中也发生类似的尺寸切换；这不证明两版的内部原因相同。FG652 以前在 Deck 上成功过，不能外推为所有机器都失败。Steam 游戏模式未按这次的回退配置复测。
+
+**本机可用回退：** 停掉游戏和服务端，备份配置，按 [§7.6](#76-游戏内改分辨率后部分-ui-点不到--选不中改回去的办法) 恢复 800×600；若留有 `WINPOS_X/Y`，也可按 §7.8 去掉。然后显式启动已铺好的 v1.1，不用回退 Git，也**不要**拿 FG652 客户端连 v1.1 服务端，或把两版的存档混用：
+
+```bash
+cd ~/DNF70
+DNF_HOME="$PWD/versions/v1.1" \
+PROTON="$HOME/.local/share/Steam/compatibilitytools.d/GE-Proton11-12-x86_64" \
+SERVER_WINE=proton WINED3D=1 bash deck/start-dnf.sh all
+```
+
+这台机器的 `Dungeon & Fighter` 条目通过本地 `run-dnf.sh` 固定使用 v1.1。仓库的 `current` 仍指向 FG652；直接跑没有设 `DNF_HOME` 的启动器（包括本机的直启测试条目）不会自动回退。默认 `state/compat` **跨版本共享**，试验新版时请显式用不同的 `COMPAT` 目录，避免再次改坏日常版本的画面配置。日志请到实际启动的 `state/<版本>/logs/` 查。
+
+**已试过但不能当作修复的办法（部分记录来自 solo）：**
 
 | 做法 | 结果 |
 | --- | --- |
@@ -486,22 +504,7 @@ rm -f <prefix>/drive_c/users/steamuser/AppData/LocalLow/DNF/DNF.cfg
 | `xrandr` 把 X 切到 800x600 | XWayland 直接 `BadMatch` |
 | Wine 虚拟桌面 `800x600` | 超出部分被裁掉，不缩放 |
 
-**实验绕法（不是修复）：** 已按[新版指南](notes/v1.3-solo-20261202.md)铺包后，可尝试独立 Gamescope 显示。两个启动命令都要显式选择 solo，否则默认会启动 FG652。在两个终端分别执行：
-
-```bash
-# 终端 1：启动同版本服务端，保持运行
-DNF_HOME="$PWD/versions/v1.3-solo-20261202" bash deck/start-dnf.sh servers
-# 终端 2：从同一仓库根目录启动客户端
-DNF_HOME="$PWD/versions/v1.3-solo-20261202" GAMESCOPE=1 bash deck/start-dnf.sh client
-```
-
-- `GAMESCOPE=1` 会换用独立前缀 `state/compat-gamescope`（新建），因为客户端的 wineserver
-  必须在 gamescope 自己的 DISPLAY 上创建；共用桌面那个 wineserver 时窗口会留在桌面、gamescope 里没画面。
-- `GAMESCOPE_INTERNAL=1000x750`（默认）控制 gamescope 的内部显示尺寸，`GAMESCOPE_FULLSCREEN=0` 可改成窗口模式。
-- gamescope **一次只显示一个窗口**：焦点在聊天窗时只看到右侧栏，这和游戏模式里的表现一样，
-  切回「地下城与勇士」窗口即正常。
-- 宋体等前缀级修复要对这个新前缀再做一次：`python3 tools/prefix-native-simsun.py --compat state/compat-gamescope apply <simsun.ttc>`。
-- 此选项只改变客户端看到的虚拟显示环境，不修客户端。是否能稳定避免放大、黑屏或点击错位仍需验证。
+**solo 在这台 Deck 上验证通过的绕法：** 按[新版指南](notes/v1.3-solo-20261202.md)铺包后，退出 v1.1，在 KDE 桌面模式运行 `./deck/start-dnf-solo.sh`。它用 **1280×960 的 Wine 虚拟桌面**容纳完整选角画面，再由外层 Gamescope 缩到 **960×720**，保留 4:3、完整显示且可点击。仅用 `GAMESCOPE=1`（没有 Wine 虚拟桌面）仍出现黑屏；单用 Wine 原生 Wayland 又裁掉底部。这个组合没有阻止游戏改写分辨率；在 FG652 和 Steam 游戏模式下均未验证。
 
 ## 8. 沙箱（复现与调试）
 
