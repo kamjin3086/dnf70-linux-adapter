@@ -2,7 +2,7 @@
 
 这个仓库让已有的 DNF70 单机包在 **Steam Deck（SteamOS）和 Linux** 上通过 Proton 运行。它把启服、进入游戏、存档分离和常见兼容性修复做成了可重复的流程。**这不是游戏下载包**：客户端、服务端和原登录器需要另行获取。
 
-**Steam Deck：** [v1.1](docs/quickstart.md) 可在桌面模式以 800×600 运行；`70S3A3 V1.3.zip`（`v1.3-solo-20261202`，不是 FG652）也已用[独立桌面启动器](docs/notes/v1.3-solo-20261202.md#选择存档并首次试跑)在内屏选角进城。仓库默认 `current` 仍指向 FG652；若 FG652 点频道后自动切分辨率并黑屏，可[显式启动 v1.1](docs/proton-linux.md#deck-character-resolution)，不必混用版本文件或前缀。
+**Steam Deck：** [v1.1](docs/quickstart.md) 可在桌面模式以 800×600 运行；`70S3A3 V1.3.zip`（`v1.3-solo-20261202`，不是 FG652）也已用[独立启动器](docs/notes/v1.3-solo-20261202.md#选择存档并首次试跑)在桌面模式和游戏模式正常游玩，字体和「活动」窗的小毛病见[已知小问题](docs/notes/v1.3-solo-20261202.md#已知小问题2026-12-04-实机)。仓库默认 `current` 仍指向 FG652；若 FG652 点频道后自动切分辨率并黑屏，可[显式启动 v1.1](docs/proton-linux.md#deck-character-resolution)，不必混用版本文件或前缀。
 
 [看实测对比](#看得见的改进) · [开始使用](#开始使用) · [版本与存档](#版本与存档) · [验证范围](#验证范围) · [许可证](#许可证)
 
