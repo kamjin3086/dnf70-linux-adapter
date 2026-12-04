@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# DNF70 v1.1 单机包在 Linux/Proton 上的启动器（Fedora 桌面与 Steam Deck 通用）。
+# DNF70 单机包的 Linux/Proton 启动器（Fedora 桌面与 Steam Deck 通用）。
 #
 #   deck/start-dnf.sh all       # 默认：起服务端 -> 等端口 -> 起客户端，客户端退出后收掉服务端
 #   deck/start-dnf.sh servers   # 只起服务端并常驻（给 Steam 单独开一个条目用）
@@ -7,7 +7,7 @@
 #
 # 环境变量（都有默认值）：
 #   DNF_HOME   游戏目录，里面必须有 地下城与勇士/ 和 Server-70s3a3/
-#              仓库内默认 ./current，否则 ~/DNF70/DNF70-单机包
+#              仓库内默认 ./current（v1.1 客户端底包 + FG652 补丁及配套服务端）。
 #   PROTON     Proton 目录（含 proton 脚本）                          默认自动找 GE-Proton，其次 Proton 10.0
 #   COMPAT     prefix 根目录，prefix 实际在 $COMPAT/pfx
 #              仓库内默认 ./state/compat，否则 ~/DNF70/compat
@@ -18,19 +18,18 @@
 #   FONT_FIX   1=启动前把前缀回退字体里过宽的那个字形改窄，修选角界面四个蓝按钮没字（docs/proton-linux.md §7.5）
 #              已修过就跳过；0=不碰  默认 1
 #   ARGS       客户端参数，默认读 launcher-config.json
-#   GAMESCOPE  1=客户端跑在 gamescope 里（内部 1200x720，按比例放大到整屏）。
-#              单机 V1.3（solo 2026-12-02）在选角界面会自己把分辨率改成 1280x960，
-#              Deck 的 1280x800 屏幕装不下就全黑；套一层 gamescope 可以锁住 800x600
-#              （docs/proton-linux.md §7.9）。用独立前缀 state/compat-gamescope。  默认 0
+#   GAMESCOPE  1=在独立 gamescope 显示中启动客户端（实验选项，默认 0）。
+#              用于排查新版 solo 在部分 Deck 环境的选角分辨率问题（docs/proton-linux.md §7.9）。
+#              未显式设置 COMPAT 时使用独立前缀 state/compat-gamescope。
 #   GAMESCOPE_FULLSCREEN  1=gamescope 全屏（游戏模式/桌面模式都适用）            默认 1
-#   GAMESCOPE_INTERNAL    gamescope 内部显示尺寸，必须 <1024 宽，客户端才会留在 800x600   默认 1000x750
+#   GAMESCOPE_INTERNAL    gamescope 内部显示尺寸，默认 1000x750
 #
 # 前提、铺包、Deck 与排错：docs/prerequisites.md、docs/proton-linux.md
 set -euo pipefail
 
 case ${1:-all} in
     help | -h | --help)
-        sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
+        awk 'NR == 1 { next } /^set -euo pipefail$/ { exit } { sub(/^# ?/, ""); print }' "$0"
         exit 0 ;;
 esac
 

@@ -4,7 +4,7 @@
 
 ## 第一次装
 
-1. [准备上游文件与 GE-Proton](prerequisites.md)。已经有 v1.1 客户端、想使用更新包 1.2？走[更新包安装说明](notes/update-pack-1.2.md#安装更新包)，不要把新文件直接覆盖到 v1.1 目录。
+1. [准备上游文件与 GE-Proton](prerequisites.md)。**首选 v1.1 客户端底包 + `v1.3-fg652`**，按 [FG652 安装说明](notes/update-pack-1.2.md#安装更新包)并排铺装，不覆盖 v1.1。`v1.3-solo-20261202` 的 Deck 选角分辨率问题仍在排查。
 2. [克隆仓库、放入游戏文件并校验](proton-linux.md#1-铺包首次-clone-之后)。哈希检查失败先核对来源和版本，不要重生成清单来跳过检查。
 3. Steam Deck 在桌面模式[添加一个非 Steam 游戏条目](proton-linux.md#42-steam-条目非-steam-游戏)；普通 Linux 桌面按[启动命令](proton-linux.md#2-一条命令启动)运行。
 

@@ -472,11 +472,9 @@ bash ~/DNF70/repo/deck/start-dnf.sh all
 rm -f <prefix>/drive_c/users/steamuser/AppData/LocalLow/DNF/DNF.cfg
 ```
 
-### 7.9 单机 V1.3（solo 2026-12-02）在 Deck 上选角界面黑屏：用 gamescope 兜住
+### 7.9 单机 V1.3（solo 2026-12-02）在 Deck 上的选角分辨率问题（排查中）
 
-`70S3A3 V1.3.zip` 的客户端在**进入「选择角色」时会把分辨率改成 1280x960**
-（写入前缀的 `DNF.cfg`：`CONFIG_COMMON_SCREEN_MODE=5`、`RESIZE_WIDTH=1280`、`RESIZE_HEIGHT=960`），
-Deck 的屏幕只有 1280x800，窗口比屏幕还高，主窗口直接全黑。
+**日常使用推荐默认的 [FG652](notes/update-pack-1.2.md)。** 新版 solo 在部分 Deck 环境进入选角时写入 `SCREEN_MODE=5`、`1280×960`，主窗口可能黑屏或无法正常点击。Fedora 沙箱未复现，不能视为所有环境固定如此。
 
 实测排除过的办法（都不行）：
 
@@ -488,11 +486,13 @@ Deck 的屏幕只有 1280x800，窗口比屏幕还高，主窗口直接全黑。
 | `xrandr` 把 X 切到 800x600 | XWayland 直接 `BadMatch` |
 | Wine 虚拟桌面 `800x600` | 超出部分被裁掉，不缩放 |
 
-**可用做法：套一层 gamescope**，把客户端固定在一个虚拟显示里，超出屏幕的画面由 gamescope 缩放：
+**实验绕法（不是修复）：** 已按[新版指南](notes/v1.3-solo-20261202.md)铺包后，可尝试独立 Gamescope 显示。两个启动命令都要显式选择 solo，否则默认会启动 FG652。在两个终端分别执行：
 
 ```bash
-cd ~/DNF70/repo
-GAMESCOPE=1 bash deck/start-dnf.sh client     # 服务端照常 deck/start-dnf.sh servers
+# 终端 1：启动同版本服务端，保持运行
+DNF_HOME="$PWD/versions/v1.3-solo-20261202" bash deck/start-dnf.sh servers
+# 终端 2：从同一仓库根目录启动客户端
+DNF_HOME="$PWD/versions/v1.3-solo-20261202" GAMESCOPE=1 bash deck/start-dnf.sh client
 ```
 
 - `GAMESCOPE=1` 会换用独立前缀 `state/compat-gamescope`（新建），因为客户端的 wineserver
@@ -501,8 +501,7 @@ GAMESCOPE=1 bash deck/start-dnf.sh client     # 服务端照常 deck/start-dnf.s
 - gamescope **一次只显示一个窗口**：焦点在聊天窗时只看到右侧栏，这和游戏模式里的表现一样，
   切回「地下城与勇士」窗口即正常。
 - 宋体等前缀级修复要对这个新前缀再做一次：`python3 tools/prefix-native-simsun.py --compat state/compat-gamescope apply <simsun.ttc>`。
-- 已知局限：选角界面仍是 1280x960（客户端写死的），只是被 gamescope 缩放后能看全；
-  城镇里回到 800x600。
+- 此选项只改变客户端看到的虚拟显示环境，不修客户端。是否能稳定避免放大、黑屏或点击错位仍需验证。
 
 ## 8. 沙箱（复现与调试）
 
