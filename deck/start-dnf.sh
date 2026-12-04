@@ -152,10 +152,13 @@ start_servers() {
     # 两个服务端各自一个 PROTON_LOG_DIR：共用时会抢同一个 steam-0.log，
     # Proton 删旧日志那步撞车，入口服会直接起不来（FileNotFoundError）
     mkdir -p "$LOG_DIR/proton-channel" "$LOG_DIR/proton-entrance"
-    tail -f /dev/null | PROTON_LOG_DIR=$LOG_DIR/proton-channel \
+    exec {chan_stdin}< <(exec tail -f /dev/null)
+    chan_feed=$!
+    PROTON_LOG_DIR=$LOG_DIR/proton-channel \
         run_win "$SERVER_EXE_WIN\\DNF70-Channel-FG.exe" \
-        'logs\channel.log' --batch-store DNF70-batch-test-FG --interactive &
+        'logs\channel.log' --batch-store DNF70-batch-test-FG --interactive <&"$chan_stdin" &
     chan=$!
+    exec {chan_stdin}<&-
     PROTON_LOG_DIR=$LOG_DIR/proton-entrance \
     run_win "$SERVER_EXE_WIN\\DNF70-Entrance-FG.exe" \
         'logs\entrance.log' \
@@ -174,8 +177,13 @@ start_servers() {
 stop_servers() {
     [[ -n ${chan:-} ]] && kill "$chan" 2>/dev/null || true
     [[ -n ${ent:-} ]] && kill "$ent" 2>/dev/null || true
-    pkill -f 'DNF70-(Channel|Entrance)-FG' 2>/dev/null || true   # 本地补丁：pkill 是 ERE，原来的 \| 匹配不到
-    wineserver -k 2>/dev/null || true
+    [[ -n ${chan_feed:-} ]] && kill "$chan_feed" 2>/dev/null || true
+    if [[ $SERVER_WINE == proton ]]; then
+        WINEPREFIX="$COMPAT/pfx" "$PROTON/files/bin/wineserver" -k 2>/dev/null || true
+        WINEPREFIX="$COMPAT/pfx" "$PROTON/files/bin/wineserver" -w 2>/dev/null || true
+    else
+        wineserver -k 2>/dev/null || true
+    fi
 }
 
 # 起客户端前必须做的环境设置：SNMP 开关 + 托盘菜单提示。
@@ -197,14 +205,20 @@ run_client_exe() {
         # 客户端按“屏幕宽度”挑分辨率（实测：内部 1200 宽时它选 1024x768，1280 宽时选 1280x960）。
         # 想让它停在 800x600，gamescope 的内部宽度必须 < 1024。
         local internal=${GAMESCOPE_INTERNAL:-1000x750}
-        local args=(-W "${internal%x*}" -H "${internal#*x}")
+        [[ $internal =~ ^[1-9][0-9]*x[1-9][0-9]*$ ]] || {
+            echo "GAMESCOPE_INTERNAL 必须为 宽x高（例如 1000x750）" >&2; return 64; }
+        local args=(-w "${internal%x*}" -h "${internal#*x}")
         [[ $GAMESCOPE_FULLSCREEN == 1 ]] && args+=(-f)
-        echo "gamescope 800x600（内部 1200x720）启动客户端；独立前缀：$COMPAT" >&2
+        echo "gamescope 启动客户端（请求尺寸：$internal）；Proton 前缀：$COMPAT" >&2
         # gamescope 会给子进程设置自己的 DISPLAY，这里先清掉，避免连到桌面的 X。
-        exec env -u DISPLAY -u XAUTHORITY gamescope "${args[@]}" -r 60 -- \
-            "$PROTON/proton" run "$CLIENT_DIR/DNF70_v50.exe" "$ARGS"
+        env -u DISPLAY -u XAUTHORITY gamescope "${args[@]}" -r 60 -- \
+            "$PROTON/proton" runinprefix "$CLIENT_DIR/DNF70_v50.exe" "$ARGS"
+    else
+        # 前缀已初始化。直接等游戏进程，不经过 Proton run 的 steam.exe 包装，
+        # 后者实测在游戏退出后仍阻塞，导致 all 分支的服务端无法收尾。
+        # 不用 exec：all 模式下父 shell 要保留 EXIT trap。
+        "$PROTON/proton" runinprefix "$CLIENT_DIR/DNF70_v50.exe" "$ARGS"
     fi
-    exec "$PROTON/proton" run "$CLIENT_DIR/DNF70_v50.exe" "$ARGS"
 }
 
 start_client() {
@@ -213,9 +227,15 @@ start_client() {
     run_client_exe
 }
 
+if [[ $RUN == servers || $RUN == all ]] && { ready 7002 || ready 17001; }; then
+    echo "7002/17001 已有端口在使用；请先退出旧的 DNF 服务端。" >&2
+    exit 1
+fi
+
 case $RUN in
     servers)
-        boot_prefix; start_servers; trap stop_servers EXIT INT TERM
+        trap stop_servers EXIT; trap 'exit 130' INT; trap 'exit 143' TERM HUP
+        boot_prefix; start_servers
         echo "服务端常驻中（Ctrl-C 退出）。日志：$LOG_DIR"
         wait
         ;;
@@ -224,8 +244,8 @@ case $RUN in
         boot_prefix; ensure_fallback_glyph; start_client
         ;;
     all)
+        trap stop_servers EXIT; trap 'exit 130' INT; trap 'exit 143' TERM HUP
         boot_prefix; ensure_fallback_glyph; start_servers
-        trap stop_servers EXIT INT TERM
         client_env
         # start_servers 把 cwd 切到了 local-run；客户端必须在自己的目录里跑，
         # 否则游戏报「安装文件发生错误(Init)」。
