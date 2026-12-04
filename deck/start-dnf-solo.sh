@@ -32,7 +32,7 @@ if [[ ${desktop,,} == gamescope || ${DESKTOP_SESSION:-} == gamescope* ]]; then
 elif [[ ${XDG_CURRENT_DESKTOP:-} == *KDE* && -n ${WAYLAND_DISPLAY:-} ]]; then
     echo 'solo：KDE 桌面模式'
     scope_env=(env -u DISPLAY -u XAUTHORITY SDL_VIDEODRIVER=wayland)
-    scope_output=(-W 960 -H 720)
+    scope_output=(-W 1024 -H 768)
     server_scope=()
 else
     fail '需要 KDE Wayland 桌面模式或 Steam Gamescope 游戏模式。'
@@ -61,6 +61,33 @@ if [[ ! -f $client_compat/.dnf70-solo-desktop-v1 || ! -f $client_compat/pfx/user
     reg add 'HKCU\Software\Wine\Explorer' /v Desktop /t REG_SZ /d DNF70Solo /f
     touch "$client_compat/.dnf70-solo-desktop-v1"
 fi
+
+# 客户端走 runinprefix，跳过了 Proton 建前缀时的那步字体软链，这个前缀一直没有任何字体，
+# 文字只能用 Wine 自己的回退字形，比 v1.1 的前缀糊。这里补上，再用自己的 Windows 宋体。
+# 但补上字体后，Micross 里那颗超宽的 U+FDFD 会回来，选角界面四个蓝按钮又会没字，
+# 所以客户端的 FONT_FIX 必须保持 1（docs/proton-linux.md §7.5）。
+ensure_client_fonts() {
+    local fonts=$client_compat/pfx/drive_c/windows/Fonts f dir src
+    mkdir -p -- "$fonts"
+    if [[ ! -e $fonts/simsun.ttc ]]; then
+        for dir in "$proton/files/share/fonts" "$proton/files/share/wine/fonts"; do
+            for f in "$dir"/*.ttf "$dir"/*.ttc; do
+                if [[ -f $f ]]; then ln -sfn "$f" "$fonts/${f##*/}"; fi
+            done
+        done
+        echo 'solo：已补齐 Proton 字体软链'
+    fi
+    src=${DNF_SIMSUN:-$here/state/compat/pfx/drive_c/windows/Fonts/simsun.ttc}
+    if [[ -d $client_compat/dnf-native-simsun ]]; then return 0; fi
+    if [[ ! -f $src ]]; then
+        echo "提示：没找到自己的 Windows 宋体（可用 DNF_SIMSUN=… 指定），按 Proton 自带宋体运行" >&2
+        return 0
+    fi
+    python3 "$here/tools/prefix-native-simsun.py" --compat "$client_compat" apply "$src" || \
+        echo '提示：宋体没装上，游戏照常启动，字体仍用 Proton 自带那份' >&2
+    return 0
+}
+ensure_client_fonts
 
 cleanup() {
     if [[ -n ${scope_pid:-} ]]; then kill "$scope_pid" 2>/dev/null || true; fi
@@ -94,7 +121,7 @@ ready 7002 && ready 17001 || fail "solo 服务端未就绪，见 $log"
 
 "${scope_env[@]}" gamescope --backend sdl -w 1280 -h 960 "${scope_output[@]}" -S fit -r 60 -- \
     env DNF_HOME="$bundle" PROTON="$proton" COMPAT="$client_compat" \
-    GAMESCOPE=0 PROTON_ENABLE_WAYLAND=0 WINED3D=1 FONT_FIX=0 bash "$launcher" client 9>&- &
+    GAMESCOPE=0 PROTON_ENABLE_WAYLAND=0 WINED3D=1 FONT_FIX=1 bash "$launcher" client 9>&- &
 scope_pid=$!
 client_started=1
 status=0
