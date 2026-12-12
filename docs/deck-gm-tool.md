@@ -42,6 +42,22 @@
 4. 先确认界面显示「GM 通道就绪」「存档已连接」，角色和余额正确。备份后再用少量金币或点券做第一次写入测试。若回执写着「下次进入城镇生效」，按提示重新进入城镇确认，不要重复点发放。
 5. 用 **Steam 键**在 DNF 和 GM 窗口间切换。用完关 GM 窗口即可，不用关闭 DNF。若手柄不好点，为 GM 条目单独配触控板鼠标或用触屏。
 
+## 窗口比屏幕大、有些地方点不到
+
+成品窗口是 **1440×1040** 的 WPF 固定布局。Deck 内屏只有 1280×800，Wine 会把它居中到
+`(-80,-120)`，四周各裁掉 80/120 px，于是顶部工具栏、左侧导航和右下角的按钮都落在屏幕外，点不到。
+
+`deck/gm-desktop.sh` 现在默认把工具放进一个 **1440×1040 的 Gamescope 虚拟显示**，再等比缩到当前屏幕
+（Deck 上是 1280×800）。窗口在虚拟显示里自己居中到 `(0,0)`，整窗都在画面内，代价是整体缩放约 0.77 倍。
+
+- 关掉：`GM_GAMESCOPE=0`（自己拖动窗口，仍会缺边角）。
+- 改虚拟显示尺寸：`GM_WINDOW=宽x高`，默认 `1440x1040`。
+- 屏幕尺寸取自 `xrandr --current` 里的 `current W x H`；不要用模式列表里带 `*` 的那行——Deck 的
+  gamescope Xwayland 会报成 `800x1280`（`right` 旋转），那会把窗口压成一小块。
+- 启动日志里应有一行 `Gamescope: 1440x1040 -> 1280x800`。没有这行说明走了不带 Gamescope 的分支
+  （`GM_GAMESCOPE=0`，或系统没装 `gamescope`）。
+- 两条 Steam 条目都不需要自己再填 Gamescope 启动选项。
+
 ## 排查与验证范围
 
 - 窗口没开或启动瞬退：看 `~/.local/state/dnf-gm-desktop/launch.log` 和同目录的 `steam-0.log`（设置了 `XDG_STATE_HOME` 时以它为准）。先核对工具路径、两个服务端口以及两条 Steam 条目的 Proton / `COMPAT` 是否一致。
@@ -54,4 +70,4 @@
   `Exe=/usr/bin/bash`、`StartDir=/home/deck/DNF70/repo`、
   `LaunchOptions=PROTON="…/GE-Proton11-12-x86_64" %command% "…/deck/gm-desktop.sh"`，
   用 `steam -applaunch <appid>` 实测可直接拉起窗口。
-- **仍待验证：** Deck **游戏模式**（gamescope 全屏）下的布局与窗口切换、手柄操作。
+- **仍待验证：** Deck **游戏模式**（gamescope 全屏）下的布局与窗口切换、手柄操作。窗口尺寸问题的处理方式见上一节：套一层 Gamescope 后逻辑窗口是 1440×1040、`(0,0)`，整窗可见；实际点击手感待实机确认。
