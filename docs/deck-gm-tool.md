@@ -26,7 +26,7 @@
 
 - **兼容性**：这个条目的目标是 Bash，**不要勾选「强制使用特定的 Steam Play 兼容性工具」**。脚本会自己用 Proton 打开 EXE，复用 DNF 已经初始化的前缀，不让 Steam 为 GM 条目另开前缀。
 
-默认使用仓库的 `current` 和 `state/compat`，不会继承另一条 Steam 启动脚本里的版本覆盖。若本机游戏条目已固定回退到 v1.1，GM 也要指向 v1.1，并更新工具中保存的根目录。若 DNF 条目设了 `DNF_HOME` 或 `COMPAT`，请把**相同的值**加在 GM 条目中 `%command%` 之前；若工具解压在别处，再加 `GM_EXE="/实际路径/70CN-GM-Desktop.exe"`。确保 DNF 使用 Proton 自带的 Wine 跑服务端（如显式设置，游戏条目用 `SERVER_WINE=proton`，不要用独立的系统 Wine 前缀）。
+默认使用仓库的 `current` 和 `state/compat`，不会继承另一条 Steam 启动脚本里的版本覆盖。**GM 的版本必须和正在跑的游戏一致**：玩 v1.1 时在 GM 条目加 `DNF_HOME="/home/deck/DNF70/versions/v1.1"`，并把工具「设置」里的根目录改成 `Z:\home\deck\DNF70\versions\v1.1`；玩 solo 时换成 `versions/v1.3-solo-20261202`。版本对不上时工具读到的是另一份 `store/`，状态看着正常但数据不是这一局。若 DNF 条目设了 `DNF_HOME` 或 `COMPAT`，请把**相同的值**加在 GM 条目中 `%command%` 之前；若工具解压在别处，再加 `GM_EXE="/实际路径/70CN-GM-Desktop.exe"`。确保 DNF 使用 Proton 自带的 Wine 跑服务端（如显式设置，游戏条目用 `SERVER_WINE=proton`，不要用独立的系统 Wine 前缀）。
 
 ## 3. 第一次打开
 
@@ -55,6 +55,7 @@
 - 屏幕尺寸取自 `xrandr --current` 里的 `current W x H`；**不要**用模式列表里带 `*` 的那行——Deck 的
   gamescope Xwayland 会报成 `800x1280`（`right` 旋转），照它算会把窗口压成一小块。
 - 启动日志里应有一行 `窗口 0x… -> 1280x800 @ (0,0)`。
+- **2026-12-12 实机确认：** Steam 游戏模式、1280×800，调整后整窗可见，原先点不到的工具栏和右下按钮都能点。
 - **不要再套 Gamescope。** 试过用 `gamescope -w 1440 -h 1040 -W 1280 -H 800 -S fit` 包一层，WPF 窗口在
   嵌套 Wayland 里被 unmap，Wine 报 `X Error: BadWindow (X_UnmapWindow)`、gamescope 报
   `xwm: waylandres but no win`，工具直接退出——这条路上工具打不开。
