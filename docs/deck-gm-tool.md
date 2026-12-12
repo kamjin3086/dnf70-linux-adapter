@@ -44,19 +44,20 @@
 
 ## 窗口比屏幕大、有些地方点不到
 
-成品窗口是 **1440×1040** 的 WPF 固定布局。Deck 内屏只有 1280×800，Wine 会把它居中到
-`(-80,-120)`，四周各裁掉 80/120 px，于是顶部工具栏、左侧导航和右下角的按钮都落在屏幕外，点不到。
+成品窗口是**固定 1440×1040**（`WM_NORMAL_HINTS` 里 min = max）。Deck 内屏只有 1280×800 时，Wine 把它居中到
+`(-80,-120)`：左侧 80 px、上方 120 px 连同右下角 160/240 px 全在屏外，于是工具栏、左侧导航和右下按钮都点不到。
 
-`deck/gm-desktop.sh` 现在默认把工具放进一个 **1440×1040 的 Gamescope 虚拟显示**，再等比缩到当前屏幕
-（Deck 上是 1280×800）。窗口在虚拟显示里自己居中到 `(0,0)`，整窗都在画面内，代价是整体缩放约 0.77 倍。
+`deck/gm-desktop.sh` 现在启动后等窗口出现，把它**按屏幕尺寸重设并挪到 (0,0)**。实测 WPF 接受这个尺寸，
+并把自身 min/max 改成 `1280×800`，位置也留在左上角。这样整窗都在屏内，且是原生像素（不做缩放，字不糊）。
 
-- 关掉：`GM_GAMESCOPE=0`（自己拖动窗口，仍会缺边角）。
-- 改虚拟显示尺寸：`GM_WINDOW=宽x高`，默认 `1440x1040`。
-- 屏幕尺寸取自 `xrandr --current` 里的 `current W x H`；不要用模式列表里带 `*` 的那行——Deck 的
-  gamescope Xwayland 会报成 `800x1280`（`right` 旋转），那会把窗口压成一小块。
-- 启动日志里应有一行 `Gamescope: 1440x1040 -> 1280x800`。没有这行说明走了不带 Gamescope 的分支
-  （`GM_GAMESCOPE=0`，或系统没装 `gamescope`）。
-- 两条 Steam 条目都不需要自己再填 Gamescope 启动选项。
+- 关掉自动调整：`GM_FIT=0`（自己拖窗口，仍会缺边角）。
+- 需要 `xdotool`；没装时脚本会在日志里提示，窗口保持 1440×1040。
+- 屏幕尺寸取自 `xrandr --current` 里的 `current W x H`；**不要**用模式列表里带 `*` 的那行——Deck 的
+  gamescope Xwayland 会报成 `800x1280`（`right` 旋转），照它算会把窗口压成一小块。
+- 启动日志里应有一行 `窗口 0x… -> 1280x800 @ (0,0)`。
+- **不要再套 Gamescope。** 试过用 `gamescope -w 1440 -h 1040 -W 1280 -H 800 -S fit` 包一层，WPF 窗口在
+  嵌套 Wayland 里被 unmap，Wine 报 `X Error: BadWindow (X_UnmapWindow)`、gamescope 报
+  `xwm: waylandres but no win`，工具直接退出——这条路上工具打不开。
 
 ## 排查与验证范围
 

@@ -5,7 +5,7 @@ set -euo pipefail
 if [[ ${1:-} == --help ]]; then
     printf '用法: PROTON=/路径/GE-Proton bash %s [70CN-GM-Desktop.exe 路径]\n' "$0"
     printf '可选：COMPAT、DNF_HOME（与游戏条目一致），GM_EXE（默认 ~/DNF70/gm-tool/usable-tool/70CN-GM-Desktop.exe）。\n'
-    printf '      GM_GAMESCOPE=0 不套 Gamescope；GM_WINDOW=宽x高 改虚拟显示尺寸（默认 1440x1040）。\n'
+    printf '      GM_FIT=0 不改窗口尺寸/位置（默认按屏幕重设并挪到左上角）。\n'
     exit 0
 fi
 
@@ -59,35 +59,44 @@ win_root=$(printf 'Z:%s' "$root" | tr '/' '\\')
     printf '首次设置：手动填整合包路径 %s，点「仅保存路径」。不要安装补丁。\n' "$win_root"
 } | tee -a "$log"
 cd -- "$(dirname "$exe")"
-# 成品窗口是 1440x1040 的 WPF 固定布局。Deck 内屏只有 1280x800 时，窗口被摆到
-# (-80,-120)，四周各裁掉 80/120 px，工具栏和右下按钮就点不到。给它一个 1440x1040
-# 的虚拟显示，再等比例缩到屏幕；窗口在虚拟显示里会自己居中到 (0,0)。
-#   GM_GAMESCOPE=0   关掉（自己拖窗口）
-#   GM_WINDOW=宽x高  改虚拟显示尺寸（默认 1440x1040，即窗口自身尺寸）
-gm_window=${GM_WINDOW:-1440x1040}
-[[ $gm_window =~ ^[1-9][0-9]*x[1-9][0-9]*$ ]] || fail 'GM_WINDOW 必须为 宽x高（例如 1440x1040）'
-# 取「Screen 0: ... current 1280 x 800」里的实际分辨率。
-# 不能拿模式列表里带 * 的那行：Deck 的 gamescope Xwayland 会报成 800x1280（right 旋转），
-# 那样会得到 -W 800 -H 1280，窗口反而被压成一小块。
+# 成品窗口是固定 1440x1040（WM_NORMAL_HINTS 里 min=max）。Deck 内屏只有 1280x800，
+# Wine 把它居中到 (-80,-120)，左上 120 px、左侧 80 px 连同右下 160/240 px 都在屏外，
+# 工具栏、左侧导航和右下按钮就点不到。
+# 这里启动后按屏幕尺寸重设窗口再挪到 (0,0)：实测 WPF 接受这个尺寸，并把 min/max 改成它。
+#   GM_FIT=0   不调整窗口（自己拖）
 screen=$(xrandr --current 2>/dev/null |
     sed -n 's/^Screen [0-9][0-9]*: .*current \([0-9][0-9]*\) x \([0-9][0-9]*\).*/\1x\2/p' | head -1)
 [[ $screen =~ ^[1-9][0-9]*x[1-9][0-9]*$ ]] || screen=1280x800
-scope=()
-if [[ ${GM_GAMESCOPE:-1} != 0 ]] && command -v gamescope >/dev/null 2>&1; then
-    scope=(gamescope --backend sdl -w "${gm_window%x*}" -h "${gm_window#*x}" \
-        -W "${screen%x*}" -H "${screen#*x}" -S fit -r 60)
-    [[ ${XDG_CURRENT_DESKTOP:-} == gamescope ]] && scope+=(-f)
-    printf 'Gamescope: %s -> %s（虚拟显示里的窗口位置由应用自己居中）\n' "$gm_window" "$screen" | tee -a "$log"
-else
-    printf '提示：未经 Gamescope，1440x1040 的窗口在 %s 屏幕上会超出四周；建议 GM_GAMESCOPE=1。\n' "$screen" \
-        | tee -a "$log" >&2
-fi
 
 # Direct Wine invocation via Proton's existing-prefix mode, not Steam's
 # waitforexitandrun, which would wait on the running game's wineserver.
-if ((${#scope[@]})); then
-    # gamescope 要把 SDL 窗口建在宿主 X 上；内层 Wine 拿到的是它自己的 DISPLAY。
-    exec env -u WAYLAND_DISPLAY SDL_VIDEODRIVER=x11 DISABLE_GAMESCOPE_WSI=1 \
-        "${scope[@]}" -- "$proton" runinprefix "$exe" >>"$log" 2>&1
+"$proton" runinprefix "$exe" >>"$log" 2>&1 &
+child=$!
+trap 'kill "$child" 2>/dev/null' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
+
+if [[ ${GM_FIT:-1} != 0 ]] && command -v xdotool >/dev/null 2>&1; then
+    wid=
+    for _ in $(seq 45); do
+        wid=$(xdotool search --name '70CN GM 控制台' 2>/dev/null | sed -n 1p || true)
+        [[ -n $wid ]] && break
+        kill -0 "$child" 2>/dev/null || break
+        sleep 1
+    done
+    if [[ -n $wid ]]; then
+        # 连做两次：应用有时在首次显示后才设自己的尺寸。
+        for _ in 1 2; do
+            xdotool windowsize "$wid" "${screen%x*}" "${screen#*x}" 2>/dev/null || true
+            xdotool windowmove "$wid" 0 0 2>/dev/null || true
+            sleep 2
+        done
+        printf '窗口 %s -> %s @ (0,0)\n' "$wid" "$screen" | tee -a "$log"
+    else
+        printf '提示：没等到 GM 窗口，跳过位置调整（GM_FIT=0 可关闭此步骤）\n' | tee -a "$log" >&2
+    fi
+elif [[ ${GM_FIT:-1} != 0 ]]; then
+    printf '提示：没装 xdotool，1440x1040 的窗口在 %s 上会超出四周\n' "$screen" | tee -a "$log" >&2
 fi
-exec "$proton" runinprefix "$exe" >>"$log" 2>&1
+
+wait "$child"
